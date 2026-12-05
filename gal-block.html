@@ -369,8 +369,11 @@
         .replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi,'');
     }
 
-    // 3) 清残留标签
+    // 3) 清残留标签（含预设的柏宝书时间标签/隐藏尾注）
     body = body
+      .replace(/<bbs_(?:start|end|items|vars)>[\s\S]*?<\/bbs_(?:start|end|items|vars)>/gi,'')
+      .replace(/<\/?bbs_(?:start|end|items|vars)\b[^>]*>/gi,'')
+      .replace(/<shujuku[\s\S]*?<\/shujuku>/gi,'')
       .replace(/<\/?(game|options|summary|think)[^>]*>/gi,'')
       .replace(/<option(?![s])[^>]*>/gi,'')
       .replace(/<\/option>/gi,'')
