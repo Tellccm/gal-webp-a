@@ -216,6 +216,7 @@
 <div class="tools">
   <button class="pv">◀ 上一句</button>
   <button class="nx">下一句 ▶</button>
+  <button class="optb">选项</button>
   <div class="bar"><i style="width:0%"></i></div>
   <span class="pos">0 / 0</span>
   <button class="go">回看楼层</button>
@@ -703,6 +704,18 @@
   var pshBtn=R.querySelector('.panel .psh');
   if(pshBtn) pshBtn.addEventListener('click',function(e){e.stopPropagation();showShop(true);});
 
+  /* ── 工具栏：选项重开 + 键盘翻页 ── */
+  var optBtn=R.querySelector('.tools .optb');
+  if(optBtn) optBtn.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(OPTS && OPTS.length){ showChoices(); }
+    else { var nh=R.querySelector('.box .line'); if(nh){ nh.textContent='本轮没有可选项，直接写你想做的事'; } }
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowLeft'){ var pv=R.querySelector('.tools .pv'); if(pv && !pv.disabled) pv.click(); }
+    else if(e.key==='ArrowRight'){ var nx=R.querySelector('.tools .nx'); if(nx && !nx.disabled) nx.click(); }
+  });
+
   /* ── 选项层关闭：× / 点空白 / ESC ── */
   var cxBtn=CHOICE?CHOICE.querySelector('.cx'):null;
   if(cxBtn) cxBtn.addEventListener('click',function(e){ e.stopPropagation(); hideChoices(); });
@@ -794,7 +807,10 @@
       var ts=(window.parent && window.parent.triggerSlash) || (typeof triggerSlash==='function'?triggerSlash:null);
       if(typeof ts==='function'){ ts('/send '+txt); done(); return; }
     }catch(e){}
-    done();
+    // 全失败：别关层，给玩家一句提示
+    var hint=R.querySelector('.choice .hint');
+    if(hint) hint.textContent='没发出去，直接用酒馆输入框写吧';
+    Array.prototype.forEach.call(CHOICE.querySelectorAll('.op'),function(b){ b.disabled=false; });
   }
 
   function freeSend(){
