@@ -209,6 +209,67 @@
   var REPO={a:['https://testingcf.jsdelivr.net/gh/Tellccm/gal-webp-a@90e7f7d/gal-tachie/','https://cdn.jsdelivr.net/gh/Tellccm/gal-webp-a@90e7f7d/gal-tachie/','https://cdn.statically.io/gh/Tellccm/gal-webp-a@90e7f7d/gal-tachie/','https://raw.githack.com/Tellccm/gal-webp-a/90e7f7d/gal-tachie/','https://raw.githubusercontent.com/Tellccm/gal-webp-a/90e7f7d/gal-tachie/'],
   b:['https://testingcf.jsdelivr.net/gh/Tellccm/gal-webp-b@f3cee8e/gal-tachie/','https://cdn.jsdelivr.net/gh/Tellccm/gal-webp-b@f3cee8e/gal-tachie/','https://cdn.statically.io/gh/Tellccm/gal-webp-b@f3cee8e/gal-tachie/','https://raw.githack.com/Tellccm/gal-webp-b/f3cee8e/gal-tachie/','https://raw.githubusercontent.com/Tellccm/gal-webp-b/f3cee8e/gal-tachie/'],
   c:['https://testingcf.jsdelivr.net/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/','https://cdn.jsdelivr.net/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/','https://cdn.statically.io/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/','https://raw.githack.com/Tellccm/gal-webp-c/9d8a9a3/gal-tachie/','https://raw.githubusercontent.com/Tellccm/gal-webp-c/9d8a9a3/gal-tachie/']};
+  var BUCKET={"shen_G1":"a","shen_G3":"a","shen_I5":"a","shen_I1":"a","shen_G4":"a","shen_B1":"a","shen_B7":"a","shen_B4":"a","shen_A6":"a","zhi_I2":"a","shen_E5":"a","zhi_B3":"a","zhi_I4":"a","zhi_C4":"a","zhi_E5":"a","shen_F5":"a","shen_A3":"a","zhi_F5":"a","zhi_B7":"a","zhi_G3":"a","zhi_H3":"a","zhi_B2":"a","shen_F2":"b","shen_F4":"b","shen_I4":"b","shen_H3":"b","zhi_F2":"b","shen_A4":"b","shen_I3":"b","zhi_F4":"b","shen_F1":"b","shen_F3":"b","shen_C4":"b","zhi_E4":"b","zhi_A1":"b","zhi_B6":"b","shen_G5":"b","shen_B6":"b","zhi_A6":"b","zhi_A2":"b","zhi_H5":"b","zhi_H1":"b","shen_A5":"b","shen_B2":"b","zhi_G1":"c","shen_B3":"c","zhi_B1":"c","shen_I2":"c","shen_H1":"c","shen_B5":"c","shen_E4":"c","shen_H5":"c","zhi_I5":"c","zhi_B5":"c","zhi_I3":"c","shen_A1":"c","zhi_F3":"c","zhi_F1":"c","zhi_I1":"c","zhi_G5":"c","shen_A2":"c","zhi_A4":"c","zhi_A3":"c","zhi_G4":"c","zhi_B4":"c","owl":"c"};
+  function bucketOf(whoKey, pose){
+    return BUCKET[whoKey+'_'+pose] || BUCKET[whoKey+'_A1'] || 'a';
+  }
+  function repoBase(whoKey, pose){
+    if(location.protocol==='file:') return 'tachie/';
+    return REPO[bucketOf(whoKey,pose)][0];
+  }
+  var BASE=(location.protocol==='file:')?'tachie/':REPO.a[0];
+  var EXPR={'平静':'calm','微笑':'smile','羞怯':'blush','慌乱':'panic','隐忍':'thinking',
+    '失神':'sleepy','哭':'cry','怒':'angry','空洞':'despair','开心':'laugh','微笑2':'shysmile',
+    '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
+    '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
+  var KEY={'沈念':'shen','林知夏':'zhi','猫头鹰管理员':'owl'};
+
+  var EXPR_ALIAS={'害羞':'羞怯','害臊':'羞怯','脸红红':'脸红','脸红透':'deepblush',
+    '悲':'难过','悲伤':'难过','哭泣':'哭','流泪':'哭','愤怒':'怒','发火':'生气',
+    '吃惊':'惊讶','吓到':'害怕','恐惧':'害怕','惊慌':'慌乱','高兴':'微笑','开心':'微笑',
+    '浅笑':'smile','温柔':'smile','疲惫':'失神','发困':'打哈欠','困倦':'打哈欠',
+    '忍住':'隐忍','压抑':'隐忍','愣住':'空洞','失魂':'空洞','羞怒':'生气','厌烦':'嫌弃'};
+  function resolveExpr(raw){
+    if(!raw) return '';
+    var s=String(raw).replace(/\s/g,'');
+    if(EXPR[s]) return EXPR[s];
+    if(/^[a-z]+$/i.test(s)){ var v=s.toLowerCase(); for(var q in EXPR){ if(EXPR[q]===v) return v; } }
+    if(EXPR_ALIAS[s] && EXPR[EXPR_ALIAS[s]]) return EXPR[EXPR_ALIAS[s]];
+    var ks=Object.keys(EXPR).sort(function(a,b){return b.length-a.length;});
+    for(var i=0;i<ks.length;i++){ if(s.indexOf(ks[i])>=0) return EXPR[ks[i]]; }
+    return '';
+  }
+  var POSE={
+    '交握':'A1','拘谨':'A1','双手交握':'A1','攥手':'A1','不安地站着':'A1',
+    '站立':'A2','自然':'A2','常态':'A2','垂手':'A2','站着':'A2',
+    '抚胸':'A3','按胸':'A3','心口':'A3','捂心口':'A3',
+    '掩唇':'A4','捂嘴':'A4','手背贴唇':'A4','咬唇':'A4',
+    '抱胸':'B6','抱臂':'B6','交叉手臂':'B6','环抱双臂':'B6','双手抱臂':'B6',
+    '托颊':'A6','摸脸':'A6','手托脸颊':'A6',
+    '叉腰':'B1','双手叉腰':'B1','强势':'B1',
+    '合十':'B7','恳求':'B7','祈祷':'B7','拜托':'B7','求饶':'B7',
+    '伸手':'B4','指向':'B4','递出':'B4','邀请':'B4','伸手示好':'B4',
+    '抚发':'B5','撩发':'B5','整理头发':'B5','撩开碎发':'B5','顺头发':'B5',
+    '衣角':'G5','衣摆':'G5','攥衣摆':'G5','双手抱在胸前':'B6','双臂交叉':'B6','交叉手臂':'B6',
+    '抱着手臂':'B6','双手抱头':'F2','捂面':'H3','托腮':'E5','双手合十':'B7','按额头':'F4',
+    '双手握拳':'E4','举拳':'F1','招手':'G1','捂胸':'A3','摸耳':'G3','抱住自己':'C4',
+    '交叠':'C4','抱住自己':'C4','双臂交叠':'C4','自我防卫':'C4',
+    '握拳':'E4','忍住':'E4','攥拳':'E4','期待':'E4',
+    '托下巴':'E5','沉思':'E5','思考':'E5','手托下巴':'E5',
+    '抗议':'F1','打气':'F1','握拳举起':'F1','举拳':'F1',
+    '抱头':'F2','崩溃':'F2','惊慌':'F2','捂头':'F2',
+    '摊手':'F3','无奈':'F3','耸肩':'F3','解释':'F3','摊开手':'F3',
+    '扶额':'F4','头疼':'F4','按额头':'F4',
+    '挥手':'G1','招呼':'G1','打招呼':'G1','抬起手':'G1',
+    '抚耳':'G3','耳后':'G3','摸耳':'G3','撩耳发':'G3',
+    '掩嘴':'G4','偷笑':'G4','惊讶掩口':'G4','轻掩口':'G4',
+    '抓衣摆':'G5','揪衣角':'G5','攥紧衣摆':'G5','捏衣角':'G5',
+    '捂脸':'H3','遮脸':'H3','捂面':'H3',
+    '比心':'I2','爱心':'I2','双手比心':'I2',
+    '比V':'I3','剪刀手':'I3','比耶':'I3',
+    '噤声':'I4','嘘':'I4','食指抵唇':'I4',
+    '高举挥手':'I5','双臂张开':'I5','热情招呼':'I5'
+  };
   /* 表情 → 默认姿势（模型没写动作时按情绪自动挑，避免永远是同一张站姿） */
   var AUTOPOSE={'calm':'A2','smile':'B2','blush':'G3','deepblush':'A4','panic':'F2',
     'thinking':'E5','sleepy':'A1','cry':'H3','angry':'B1','rage':'B1','despair':'H3',
