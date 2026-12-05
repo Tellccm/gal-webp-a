@@ -676,7 +676,7 @@
     var done=function(){ if(FI) FI.value=''; hideChoices(); };
     try{
       if(typeof createChatMessages==='function'){
-        createChatMessages([{role:'user', content:txt}]).then(function(){
+        createChatMessages([{role:'user', message:txt}]).then(function(){
           if(typeof triggerSlash==='function') return triggerSlash('/trigger');
         }).then(done).catch(done);
         return;
