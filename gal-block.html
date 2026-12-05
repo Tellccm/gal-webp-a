@@ -20,7 +20,7 @@
 #gal-root .nar{position:absolute;left:9%;right:9%;top:13%;
   color:#efece4;font-size:15px;line-height:1.95;letter-spacing:.05em;
   white-space:pre-wrap;word-break:break-word;
-  max-height:62%;overflow-y:auto;
+  max-height:74%;overflow-y:auto;
   text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);
   animation:narIn .4s ease both}
 #gal-root .nar::-webkit-scrollbar{width:0}
@@ -464,6 +464,19 @@
     return out;
   }
 
+  // 字号自适应：能放大就放大，放不下再逐级缩小，直到刚好不滚动
+  function fitNar(nar){
+    var sizes=[18.5,18,17.5,17,16.5,16,15.5,15,14.5,14,13.5,13,12.5];
+    for(var i=0;i<sizes.length;i++){
+      nar.style.fontSize=sizes[i]+'px';
+      if(nar.scrollHeight <= nar.clientHeight+1) break;
+    }
+    // 内容少的时候往下挪一点，别缩在顶部落单
+    var stage=R.querySelector('.stage');
+    var sh=(stage&&stage.clientHeight)||520;
+    nar.style.top = (nar.scrollHeight < sh*0.38) ? '32%' : '13%';
+  }
+
   function paint(){
     var b=beats[i]; if(!b) return;
     var nar=R.querySelector('.nar'), box=R.querySelector('.box'),
@@ -522,6 +535,7 @@
         return '<'+tag+(cls?' class="'+cls+'"':'')+'>'+x.t.replace(/</g,'&lt;')+'</'+tag+'>';
       }).join('');
       nar.style.animation='none'; void nar.offsetWidth; nar.style.animation='';
+      fitNar(nar);
     }
 
     nar.scrollTop = 0;
@@ -722,11 +736,46 @@
     }
   });
 
+  // 长旁白自动分页：一页装不下就切页，靠点击推进，不靠滚动
+  function paginate(list){
+    var LIMIT=145, out=[];
+    list.forEach(function(b){
+      if(b.k!=='nar'){ out.push(b); return; }
+      var page=[], len=0;
+      function flush(){ if(page.length){ out.push({k:'nar',items:page}); page=[]; len=0; } }
+      b.items.forEach(function(it){
+        var t=String(it.t||'');
+        if(t.length>LIMIT){
+          flush();
+          var segs=t.split(/(?<=[。！？…』」])/).filter(function(s){return s.trim();});
+          var acc='';
+          segs.forEach(function(s){
+            if(acc && (acc.length+s.length)>LIMIT){ out.push({k:'nar',items:[{k:it.k,t:acc}]}); acc=''; }
+            acc+=s;
+          });
+          if(acc) out.push({k:'nar',items:[{k:it.k,t:acc}]});
+          return;
+        }
+        if(len+t.length>LIMIT) flush();
+        page.push(it); len+=t.length;
+      });
+      flush();
+    });
+    // 尾巴太短就并回上一页，避免为了 3 个字多点一次
+    for(var i=out.length-1;i>0;i--){
+      if(out[i].k==='nar' && out[i-1].k==='nar'){
+        var l=0; out[i].items.forEach(function(x){ l+=String(x.t||'').length; });
+        if(l<36){ out[i-1].items=out[i-1].items.concat(out[i].items); out.splice(i,1); }
+      }
+    }
+    return out;
+  }
+
   function setData(text){
     RAW_LEN=String(text||'').length;
     OPTS=[]; hideChoices();
     LAST_OPTS=[];
-    beats=chunkify(parse(text));
+    beats=paginate(chunkify(parse(text)));
     OPTS = LAST_OPTS.slice();
     i=0;
     try{ console.log('[gal] 原文', RAW_LEN, '字 ->', beats.length, '块'); }catch(e){}
