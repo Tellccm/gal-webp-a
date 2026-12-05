@@ -148,6 +148,54 @@
 #gal-root .shop .si.armed{background:rgba(168,48,42,.2);border-color:#a8302a;border-left-color:#c9564a}
 #gal-root .shop .si.armed .sd{color:#e0a9a3}
 #gal-root .shop .sf{font-size:9.5px;color:#7d786f;text-align:center;margin:10px 0 2px;line-height:1.7;letter-spacing:.08em}
+
+/* ── 商店：左商品右购物车 ── */
+#gal-root .panel .shop.on{display:grid;grid-template-columns:1fr 268px;gap:18px;align-items:start}
+#gal-root .shop .slist{display:flex;flex-direction:column;overflow-y:auto;min-height:0;max-height:100%;padding-right:4px}
+#gal-root .shop .slist::-webkit-scrollbar{width:3px}
+#gal-root .shop .slist::-webkit-scrollbar-thumb{background:rgba(201,162,39,.3)}
+#gal-root .shop .si{margin-bottom:4px}
+#gal-root .shop .si .pq{grid-column:2;grid-row:2;justify-self:end;align-self:end;
+  font-size:9.5px;color:#7d786f;letter-spacing:.1em;opacity:0;transition:opacity .14s}
+#gal-root .shop .si:hover .pq{opacity:1}
+#gal-root .shop .si.incart{border-left-color:rgba(201,162,39,.85);background:rgba(201,162,39,.06)}
+#gal-root .shop .si.incart .pq{opacity:1;color:#c9a227}
+
+/* 购物车 */
+#gal-root .cart{display:flex;flex-direction:column;gap:8px;min-height:0;
+  border-left:1px solid rgba(255,255,255,.08);padding-left:16px;height:100%}
+#gal-root .cart .ct{font-size:9px;letter-spacing:.32em;color:#7d786f}
+#gal-root .cart .cl{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:5px;min-height:0}
+#gal-root .cart .cl::-webkit-scrollbar{width:3px}
+#gal-root .cart .cl::-webkit-scrollbar-thumb{background:rgba(201,162,39,.3)}
+#gal-root .cart .ci{display:grid;grid-template-columns:1fr auto;gap:2px 8px;
+  padding:7px 9px;background:rgba(255,255,255,.026);border:1px solid rgba(255,255,255,.07)}
+#gal-root .cart .ci .cn{grid-column:1;font-size:11.5px;color:#e8e3d8;letter-spacing:.04em}
+#gal-root .cart .ci .cd{grid-column:1;font-size:9.5px;color:#7d786f}
+#gal-root .cart .ci .cq{grid-column:2;grid-row:1;display:flex;align-items:center;gap:5px}
+#gal-root .cart .ci .cq button{width:17px;height:17px;line-height:1;padding:0;
+  background:transparent;border:1px solid rgba(255,255,255,.18);color:#b8b3a8;
+  font:inherit;font-size:11px;cursor:pointer}
+#gal-root .cart .ci .cq button:hover{border-color:#c9a227;color:#c9a227}
+#gal-root .cart .ci .cq span{min-width:14px;text-align:center;font-size:11px;color:#d8d3c8;
+  font-family:"Cascadia Mono",Consolas,monospace}
+#gal-root .cart .ci .cp{grid-column:2;grid-row:2;justify-self:end;font-size:10px;color:#8d8880;
+  font-family:"Cascadia Mono",Consolas,monospace}
+#gal-root .cart .ce{font-size:10px;color:#5f5a52;letter-spacing:.1em;text-align:center;padding:14px 0}
+#gal-root .cart .cf{display:flex;flex-direction:column;gap:6px;flex:none}
+#gal-root .cart .cf .row{display:flex;justify-content:space-between;align-items:baseline;
+  font-size:10px;color:#8d8880;letter-spacing:.08em}
+#gal-root .cart .cf .row b{font-family:"Cascadia Mono",Consolas,monospace;font-size:13px;
+  font-weight:400;color:#e8e3d8}
+#gal-root .cart .cf .row b.over{color:#c9564a}
+#gal-root .cart .cf .pay{width:100%;padding:9px 0;background:#a8302a;color:#fff;border:0;
+  font:inherit;font-size:12px;letter-spacing:.2em;cursor:pointer;transition:background .15s}
+#gal-root .cart .cf .pay:hover{background:#c23a32}
+#gal-root .cart .cf .pay:disabled{background:rgba(255,255,255,.07);color:#6b665e;cursor:default}
+#gal-root .cart .cf .clr{background:transparent;border:1px solid rgba(255,255,255,.14);
+  color:#8d8880;font:inherit;font-size:10px;letter-spacing:.18em;padding:5px 0;cursor:pointer}
+#gal-root .cart .cf .clr:hover{color:#d8d3c8;border-color:rgba(255,255,255,.3)}
+#gal-root .cart .cf .warn{font-size:9.5px;color:#c9564a;letter-spacing:.06em;text-align:center;min-height:13px}
 #gal-root .choice .free{display:flex;gap:8px;margin-top:14px;align-items:stretch}
 #gal-root .choice .free .sep{display:flex;align-items:center;color:#5f5a52;font-size:10px;
   letter-spacing:.24em;padding:0 4px}
@@ -714,47 +762,141 @@
     if(which==='shop') renderShop();
     if(which==='bag') renderBag();
   }
+  /* ── 商店 + 购物车 ── */
+  var CART = {};            // 名称 -> 数量
+  function cartTotal(){
+    var sum = 0;
+    Object.keys(CART).forEach(function(k){
+      var p = 0;
+      SHOP_DATA.forEach(function(g){ g[1].forEach(function(it){ if(it[0]===k) p = it[1]; }); });
+      sum += p * CART[k];
+    });
+    return sum;
+  }
+  function cartCount(){ var n=0; Object.keys(CART).forEach(function(k){ n += CART[k]; }); return n; }
+  function priceOf(name){
+    var p = 0;
+    SHOP_DATA.forEach(function(g){ g[1].forEach(function(it){ if(it[0]===name) p = it[1]; }); });
+    return p;
+  }
+  function descOf(name){
+    var d = '';
+    SHOP_DATA.forEach(function(g){ g[1].forEach(function(it){ if(it[0]===name) d = it[2]; }); });
+    return d;
+  }
+
   function renderShop(){
-    var box=R.querySelector('.panel .shop:not(.bag)');
+    var box = R.querySelector('.panel .shop:not(.bag)');
     if(!box) return;
-    var pts=+gv('积分.共有',0)||0;
-    var html='';
+    var pts = +gv('积分.共有', 0) || 0;
+    var html = '<div class="slist">';
     SHOP_DATA.forEach(function(g){
-      html+='<div class="sg">'+g[0]+'</div>';
+      html += '<div class="sg">' + g[0] + '</div>';
       g[1].forEach(function(it){
-        var ok=pts>=it[1];
-        html+='<div class="si'+(ok?'':' no')+'" data-k="'+it[0]+'" data-p="'+it[1]+'">'
-          +'<div class="sn">'+it[0]+'</div>'
-          +'<div class="sd">'+it[2]+'</div>'
-          +'<div class="sp">'+it[1]+'</div>'
-          +'</div>';
+        var name = it[0], price = it[1];
+        var no = pts < price;
+        var inCart = !!CART[name];
+        html += '<div class="si' + (no ? ' no' : '') + (inCart ? ' incart' : '') + '" data-k="' + name + '" data-p="' + price + '">'
+          + '<div class="sn">' + name + '</div>'
+          + '<div class="sd">' + it[2] + '</div>'
+          + '<div class="sp">' + price + '</div>'
+          + '<div class="pq">' + (inCart ? '购物车 ×' + CART[name] : (no ? '余额不足' : '加入')) + '</div>'
+          + '</div>';
       });
     });
-    html+='<div class="sf">余额 '+pts+' 分　·　选一件再确认</div>';
-    box.innerHTML=html;
-    Array.prototype.forEach.call(box.querySelectorAll('.si'),function(el){
-      el.addEventListener('click',function(e){
+    html += '</div>';
+    html += '<div class="cart">'
+      + '<div class="ct">购 物 车</div>'
+      + '<div class="cl"></div>'
+      + '<div class="cf">'
+      +   '<div class="row"><span>余额</span><b class="bal">' + pts + '</b></div>'
+      +   '<div class="row"><span>合计</span><b class="tot">0</b></div>'
+      +   '<div class="warn"></div>'
+      +   '<button class="pay">结算</button>'
+      +   '<button class="clr">清空</button>'
+      + '</div></div>';
+    box.innerHTML = html;
+
+    Array.prototype.forEach.call(box.querySelectorAll('.si'), function(el){
+      el.addEventListener('click', function(e){
         e.stopPropagation();
         if(el.classList.contains('no')) return;
-        if(el.classList.contains('sel')){ confirm(el.dataset.k, box); return; }
-        Array.prototype.forEach.call(box.querySelectorAll('.si'),function(x){ x.classList.remove('sel'); });
-        el.classList.add('sel');
+        var k = el.dataset.k;
+        CART[k] = (CART[k] || 0) + 1;
+        renderShop();
       });
     });
+    Array.prototype.forEach.call(box.querySelectorAll('.si'), function(el){
+      el.addEventListener('contextmenu', function(e){
+        e.preventDefault(); e.stopPropagation();
+        var k = el.dataset.k;
+        if(!CART[k]) return;
+        CART[k]--; if(CART[k] <= 0) delete CART[k];
+        renderShop();
+      });
+    });
+    var clr = box.querySelector('.clr');
+    if(clr) clr.addEventListener('click', function(e){ e.stopPropagation(); CART = {}; renderShop(); });
+    var pay = box.querySelector('.pay');
+    if(pay) pay.addEventListener('click', function(e){ e.stopPropagation(); checkout(box); });
+    renderCart(box, pts);
   }
-  function confirm(name, box){
-    var el=null;
-    Array.prototype.forEach.call(box.querySelectorAll('.si'),function(x){ if(x.dataset.k===name) el=x; });
-    if(!el) return;
-    Array.prototype.forEach.call(box.querySelectorAll('.si'),function(x){ x.classList.remove('sel','armed'); });
-    el.innerHTML='<div class="sn">'+name+'</div><div class="sd">再点一次确认购买</div>'
-      +'<div class="sp">'+el.dataset.p+'</div>';
-    el.classList.add('armed');
-    el.onclick=function(e2){
-      e2.stopPropagation();
-      if(act('buy', name)) note(box, '已购买：'+name);
-    };
+
+  function renderCart(box, pts){
+    var cl = box.querySelector('.cl');
+    var keys = Object.keys(CART);
+    var html = '';
+    if(!keys.length){
+      html = '<div class="ce">点左边的商品加入</div>';
+    } else {
+      keys.forEach(function(k){
+        var q = CART[k], p = priceOf(k);
+        html += '<div class="ci" data-k="' + k + '">'
+          + '<div class="cn">' + k + '</div>'
+          + '<div class="cd">' + (descOf(k) || '') + '</div>'
+          + '<div class="cq"><button class="mi">−</button><span>' + q + '</span><button class="pl">+</button></div>'
+          + '<div class="cp">' + (p * q) + '</div>'
+          + '</div>';
+      });
+    }
+    cl.innerHTML = html;
+    Array.prototype.forEach.call(cl.querySelectorAll('.ci'), function(el){
+      var k = el.dataset.k;
+      var mi = el.querySelector('.mi'), pl = el.querySelector('.pl');
+      if(mi) mi.addEventListener('click', function(e){ e.stopPropagation(); CART[k]--; if(CART[k] <= 0) delete CART[k]; renderShop(); });
+      if(pl) pl.addEventListener('click', function(e){ e.stopPropagation(); CART[k]++; renderShop(); });
+    });
+    var tot = cartTotal();
+    var totEl = box.querySelector('.tot');
+    var warnEl = box.querySelector('.warn');
+    var payEl = box.querySelector('.pay');
+    if(totEl){
+      totEl.textContent = tot;
+      totEl.classList.toggle('over', tot > pts);
+    }
+    if(payEl) payEl.disabled = !keys.length || tot > pts;
+    if(warnEl){
+      warnEl.textContent = (keys.length && tot > pts) ? ('还差 ' + (tot - pts) + ' 分') : '';
+    }
   }
+
+  function checkout(box){
+    var keys = Object.keys(CART);
+    if(!keys.length) return;
+    var total = cartTotal();
+    var pts = +gv('积分.共有', 0) || 0;
+    if(total > pts){ note(box, '积分不足，还差 ' + (total - pts)); return; }
+    var ok = 0, fail = 0;
+    keys.forEach(function(k){
+      for(var i = 0; i < CART[k]; i++){
+        if(act('buy', k)) ok++; else fail++;
+      }
+    });
+    CART = {};
+    renderShop();
+    note(box, fail ? ('结算 ' + ok + ' 件，失败 ' + fail + ' 件') : ('结算完成：' + ok + ' 件'));
+  }
+
   function renderBag(){
     var box=R.querySelector('.panel .bag');
     if(!box) return;
@@ -769,7 +911,7 @@
         if(!it) return;
         var name=it.名称||it.name||'';
         var q=+it.数量||1;
-        var d2 = '';
+        var d2='';
         try{ d2 = (SHOP_INFO[name]||''); }catch(e){}
         html+='<div class="si" data-k="'+name+'">'
           +'<div class="sn">'+name+'<em>×'+q+'</em></div>'
@@ -783,12 +925,13 @@
       el.addEventListener('click',function(e){
         e.stopPropagation();
         if(el.classList.contains('sel')){ if(act('use', el.dataset.k)) note(box, '已使用：'+el.dataset.k); return; }
-        Array.prototype.forEach.call(box.querySelectorAll('.si'),function(x){ x.classList.remove('sel'); var d3=x.querySelector('.sd'); if(d3 && x.dataset.k) d3.textContent=(SHOP_INFO[x.dataset.k]||'点击使用'); });
+        Array.prototype.forEach.call(box.querySelectorAll('.si'),function(x){ x.classList.remove('sel'); });
         el.classList.add('sel');
         var sd=el.querySelector('.sd'); if(sd) sd.textContent='再点一次确认使用';
       });
     });
   }
+
   var pshBtn=R.querySelector('.panel .psh');
   if(pshBtn) pshBtn.addEventListener('click',function(e){e.stopPropagation();showSub('shop');});
   var pbgBtn=R.querySelector('.panel .pbg');
