@@ -830,6 +830,21 @@
       R.querySelector('.nar').textContent='（没有读到正文）';
     }
   }
+  // 隐藏同楼层原文（正则保留了原文做兜底：播放器没加载出来时至少能看到字）
+  (function(){
+    try{
+      var host=document.querySelector('[data-gal-host]');
+      if(!host) return;
+      var n=host.previousSibling;
+      while(n){
+        var prev=n.previousSibling;
+        if(n.nodeType===3){ if(n.textContent.trim()) n.textContent=''; }
+        else if(n.nodeType===1){ n.style.display='none'; }
+        n=prev;
+      }
+    }catch(e){}
+  })();
+
   boot();
 
   // 兼容外部投喂
