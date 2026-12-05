@@ -479,6 +479,66 @@
     return { body: body.trim(), opts: uniq };
   }
 
+  /* ── 表情/动作推断：模型不写标记时，从台词与上下文里读出来 ── */
+  var EMO = [
+    ['cry',       /(哭|泪|呜呜|抽噎|哽咽|啜泣|湿了眼眶)/],
+    ['rage',      /(滚|闭嘴|混蛋|你敢|别碰|去死|凭什么|怒吼|放肆)/],
+    ['angry',     /(不行|拒绝|不许|别这样|过分|生气|你怎么敢)/],
+    ['fearful',   /(怕|恐怖|害怕|不敢|好可怕|危险|别过来)/],
+    ['panic',     /(怎么办|糟糕|完蛋|来不及|快跑|糟了)/],
+    ['disgust',   /(恶心|脏|臭|黏|讨厌|啧)/],
+    ['shocked',   /(什么|怎么会|居然|不可能|竟然|？！|!!)/],
+    ['surprised', /(咦|诶|欸|真的吗|是吗？)/],
+    ['jealous',   /(吃醋|凭什么她|为什么她)/],
+    ['sleepy',    /(困|睡|累|乏|撑不住)/],
+    ['laugh',     /(呵呵|嘿嘿|哈哈|笑话|有趣|好玩)/],
+    ['shy',       /(别看|不要看|转过头|别看我)/],
+    ['despair',   /(看不见|没有尽头|放弃|完了|死了|毫无意义|救不了|没救了)/],
+    ['sad',       /(对不起|抱歉|难过|寂寞|想家|舍不得)/],
+    ['confused',  /(不明白|什么意思|不太懂|为什么|怎么会)/],
+    ['smile',     /(谢谢|拜托|麻烦你|可以吗|好吗|一起)/]
+  ];
+  var ACTION_HINT = [
+    ['G5', /(攥|揪|扯|捏).{0,4}(衣|裙|摆|角)/],
+    ['H3', /(捂|遮|埋).{0,3}(脸|面)/],
+    ['B6', /(抱|交).{0,3}(臂|胸|手)/],
+    ['B1', /(叉腰|瞪)/],
+    ['F2', /(抱头|抱.{0,2}头|捂头)/],
+    ['F3', /(摊手|耸肩)/],
+    ['F4', /(扶额|按.{0,2}额)/],
+    ['B5', /(撩|理|顺).{0,3}(发|碎发|刘海)/],
+    ['G3', /(耳后|摸耳|撩.{0,2}耳)/],
+    ['G4', /(掩口|掩嘴|捂嘴|遮嘴)/],
+    ['B7', /(合十|祈祷|恳求)/],
+    ['I3', /(比.{0,1}[Vv]|剪刀手|比耶)/],
+    ['I2', /(比心)/],
+    ['I4', /(嘘|噤声|食指.{0,3}唇)/],
+    ['E5', /(托.{0,2}下巴|打量|沉吟)/],
+    ['E4', /(攥拳|握拳|捏拳)/],
+    ['G1', /(挥|招手|抬手.{0,3}招)/],
+    ['A4', /(咬.{0,2}唇|抿.{0,2}唇)/],
+    ['A3', /(按.{0,2}(胸|心口)|捂.{0,2}胸)/]
+  ];
+  var HAPPY = /(笑|好|谢谢|一起|可以|开心|不错)/;
+
+  function guessExpr(text, who){
+    var s = String(text || '');
+    if(/[!！]{2,}/.test(s) && /(不行|别|不要|住手)/.test(s)) return 'rage';
+    for(var i = 0; i < EMO.length; i++){
+      if(EMO[i][1].test(s)) return EMO[i][0];
+    }
+    if(/[?？]/.test(s)) return 'confused';
+    if(/[!！]/.test(s)) return 'surprised';
+    return 'calm';
+  }
+  function guessPose(text){
+    var s = String(text || '');
+    for(var i = 0; i < ACTION_HINT.length; i++){
+      if(ACTION_HINT[i][1].test(s)) return ACTION_HINT[i][0];
+    }
+    return '';
+  }
+
   function parse(txt){
     var cleaned = cleanRaw(txt);
     LAST_OPTS = cleaned.opts;
@@ -519,11 +579,23 @@
         var w=m[1],e='',po='',b=w.split('|');
         if(b.length>=2){w=b[0].trim();e=b[1].trim();}
         if(b.length>=3){po=b[2].trim();}
-        out.push({k:'say',w:w,e:e,p:po,t:p.replace(/^【[^】]*】/,'')});
+        var sayText = p.replace(/^【[^】]*】/,'');
+        out.push({k:'say',w:w,e:e,p:po,t:sayText,_inferred:true});
         return;
       }
       out.push({k:'nar',t:p});
     });
+
+    // 缺表情/动作的台词，用台词本身 + 前后旁白推断
+    for(var q = 0; q < out.length; q++){
+      var b2 = out[q];
+      if(b2.k !== 'say') continue;
+      var prev = out[q-1] && out[q-1].k === 'nar' ? out[q-1].t : '';
+      var next = out[q+1] && out[q+1].k === 'nar' ? out[q+1].t : '';
+      var ctx = b2.t + ' ' + (next || '') + ' ' + (prev || '');
+      if(!b2.e) b2.e = guessExpr(ctx, b2.w);
+      if(!b2.p) b2.p = guessPose((prev || '') + ' ' + (next || ''));
+    }
     return out;
   }
 
