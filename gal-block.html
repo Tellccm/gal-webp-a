@@ -1,0 +1,790 @@
+<div id="gal-root">
+<style>
+*{box-sizing:border-box}
+/* 无背景：这一层完全透明，透出下面的酒馆底色 */
+#gal-root{position:relative;width:100%;height:var(--gal-h,620px);background:transparent;overflow:hidden;
+  user-select:none;display:flex;flex-direction:column;pointer-events:auto;
+  font-family:"Source Han Sans SC","Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif}
+
+#gal-root .stage{position:relative;flex:1;min-height:0;cursor:pointer}
+
+/* 状态条：浮在左上，不占位，不挡正文 */
+#gal-root .hud{position:absolute;left:0;top:0;z-index:8;cursor:pointer;display:flex;align-items:center;gap:11px;
+  padding:7px 14px 9px;font-size:10px;letter-spacing:.13em;color:#a9a49a;pointer-events:auto;
+  background:linear-gradient(180deg,rgba(0,0,0,.34),rgba(0,0,0,0))}
+#gal-root .hud b{font-weight:400;color:#e2ddd2;font-family:"Cascadia Mono",Consolas,monospace}
+#gal-root .hud .hp{color:#c9564a}
+#gal-root .hud .sp{width:10px}
+
+/* ── 旁白：直接浮在画面上，没有框 ── */
+#gal-root .nar{position:absolute;left:9%;right:9%;top:13%;
+  color:#efece4;font-size:15px;line-height:1.95;letter-spacing:.05em;
+  white-space:pre-wrap;word-break:break-word;
+  max-height:62%;overflow-y:auto;
+  text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 2px rgba(0,0,0,.9);
+  animation:narIn .4s ease both}
+#gal-root .nar::-webkit-scrollbar{width:0}
+#gal-root .nar.scene{color:#c9a227;letter-spacing:.3em;font-size:13px;text-align:center;top:9%}
+#gal-root .nar.sys{color:#c9a227;letter-spacing:.22em;font-size:14px;text-align:center;top:16%;left:8%;right:8%}
+#gal-root .nar.opt{color:#d8d5cc;padding-left:1.2em;text-indent:-1.2em}
+#gal-root .nar p{margin:0 0 .85em}
+#gal-root .nar p:last-child{margin-bottom:0}
+#gal-root .nar .s-scene{color:#c9a227;letter-spacing:.3em;font-size:12.5px;text-align:center;margin-bottom:1.1em}
+#gal-root .nar .s-sys{color:#c9a227;letter-spacing:.2em;font-size:13.5px;text-align:center;margin:.6em 0}
+#gal-root .nar .s-opt{color:#d8d5cc;padding-left:1.2em;text-indent:-1.2em}
+@keyframes narIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* ── 立绘：只有人说话时才出现 ── */
+#gal-root .fig{position:absolute;bottom:0;height:88%;display:flex;align-items:flex-end;
+  justify-content:center;opacity:0;transform:translateY(30px);
+  transition:opacity .38s cubic-bezier(.22,1,.36,1),transform .38s cubic-bezier(.22,1,.36,1);
+  pointer-events:none}
+#gal-root .fig.l{left:2%}
+#gal-root .fig.r{right:2%}
+#gal-root .fig.c{left:50%;transform:translateX(-50%) translateY(30px);height:80%;z-index:2}
+#gal-root .fig.c.on{transform:translateX(-50%) translateY(0)}
+#gal-root .fig img{height:100%;width:auto;display:block;
+  filter:drop-shadow(0 16px 36px rgba(0,0,0,.55))}
+#gal-root .fig.on{opacity:1;transform:translateY(0)}
+#gal-root .fig.pop img{animation:pop .46s cubic-bezier(.34,1.4,.64,1)}
+@keyframes pop{0%{transform:translateY(0)}36%{transform:translateY(-9px) scale(1.012)}
+  68%{transform:translateY(3px) scale(.998)}100%{transform:translateY(0)}}
+
+/* ── 对话框：只有在说话时出现 ── */
+#gal-root .box{position:absolute;left:4%;right:4%;bottom:3%;min-height:24%;z-index:4;
+  background:rgba(10,10,9,.9);border-left:2px solid #a8302a;
+  box-shadow:0 12px 40px rgba(0,0,0,.45);
+  padding:18px 22px 22px;opacity:0;transform:translateY(12px);
+  transition:opacity .3s,transform .3s;pointer-events:none}
+#gal-root .box.on{opacity:1;transform:translateY(0)}
+#gal-root .who{position:absolute;top:-13px;left:18px;background:#a8302a;color:#fff;
+  font-size:12px;letter-spacing:.22em;padding:3px 15px}
+#gal-root .who.owl{background:#1d1b18;color:#c9a227;border:1px solid rgba(201,162,39,.5)}
+#gal-root .line{color:#f0efe9;font-size:15px;line-height:1.9;max-height:130px;overflow-y:auto}
+#gal-root .next{position:absolute;right:14px;bottom:5px;color:#c9a227;font-size:10px;
+  letter-spacing:.3em;opacity:.85}
+#gal-root .cnt{position:absolute;left:14px;bottom:5px;color:#7d786f;font-size:9px;
+  font-family:monospace;letter-spacing:.1em}
+
+/* ── 状态面板：点 HUD 展开 ── */
+#gal-root .panel{position:absolute;inset:0;z-index:20;display:none;
+  background:rgba(10,10,9,.94);padding:16px 20px;color:#e8e5dd;cursor:default}
+#gal-root .panel.on{display:block;animation:panIn .22s ease both}
+@keyframes panIn{from{opacity:0}to{opacity:1}}
+#gal-root .panel .ph{display:flex;align-items:center;gap:12px;margin-bottom:12px;
+  padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.12)}
+#gal-root .panel .pt{font-size:15px;letter-spacing:.3em;color:#c9a227}
+#gal-root .panel .sp3{flex:1}
+#gal-root .panel .pw{background:transparent;border:1px solid rgba(255,255,255,.2);
+  color:#b8b3a8;font:inherit;font-size:9.5px;letter-spacing:.12em;padding:2px 9px;cursor:pointer}
+#gal-root .panel .pw.on{background:#a8302a;border-color:#a8302a;color:#fff}
+#gal-root .panel .pc{background:transparent;border:1px solid rgba(255,255,255,.2);
+  color:#b8b3a8;font:inherit;font-size:9.5px;letter-spacing:.12em;padding:2px 9px;cursor:pointer}
+#gal-root .panel .pb{display:grid;grid-template-columns:1fr 1fr 210px;gap:16px;height:calc(100% - 46px)}
+#gal-root .panel .pg{display:flex;flex-direction:column;gap:11px}
+#gal-root .panel .gp .lb{display:flex;justify-content:space-between;align-items:baseline;
+  font-size:9.5px;letter-spacing:.16em;color:#8d8880;margin-bottom:3px}
+#gal-root .panel .gp .lb b{font-size:13px;color:#efece4;font-weight:400;
+  font-family:"Cascadia Mono",Consolas,monospace}
+#gal-root .panel .gp .lb em{font-style:normal;font-size:8.5px;color:#7d786f;margin-left:5px}
+#gal-root .panel .tp{height:13px;background:rgba(255,255,255,.08);position:relative;overflow:hidden}
+#gal-root .panel .tp i{position:absolute;left:0;top:0;bottom:0;
+  background:repeating-linear-gradient(135deg,rgba(200,190,170,.5) 0 4px,rgba(200,190,170,.32) 4px 8px)}
+#gal-root .panel .gp.hp .tp i{background:repeating-linear-gradient(135deg,rgba(190,70,58,.8) 0 4px,rgba(190,70,58,.6) 4px 8px)}
+#gal-root .panel .gp.hp .lb b{color:#c9564a}
+#gal-root .panel .pn{display:flex;flex-direction:column;gap:8px}
+#gal-root .panel .nt{background:rgba(255,255,255,.05);border-left:2px solid rgba(201,162,39,.5);padding:7px 10px}
+#gal-root .panel .nt h4{font-size:8.5px;letter-spacing:.24em;color:#8d8880;font-weight:400;margin:0 0 5px}
+#gal-root .panel .rw{display:flex;justify-content:space-between;gap:8px;font-size:10.5px;color:#c9c4ba;line-height:1.75}
+#gal-root .panel .rw b{font-weight:400;color:#efece4}
+#gal-root .panel .pp{display:flex;align-items:flex-end;justify-content:center;overflow:hidden}
+#gal-root .panel .pp img{height:100%;width:auto;max-width:100%;object-fit:contain;display:block}
+
+/* ── 选项层：走到末尾才出现 ── */
+#gal-root .choice{position:absolute;inset:0;z-index:14;display:none;
+  background:linear-gradient(180deg,rgba(8,8,7,.55),rgba(8,8,7,.86));
+  flex-direction:column;justify-content:center;gap:10px;padding:0 8%}
+#gal-root .choice.on{display:flex;animation:chIn .26s ease both}
+@keyframes chIn{from{opacity:0}to{opacity:1}}
+#gal-root .choice .qt{color:#c9a227;font-size:11px;letter-spacing:.3em;
+  text-align:center;margin-bottom:6px;opacity:.9}
+#gal-root .choice .ol{display:flex;flex-direction:column;gap:8px}
+#gal-root .choice .op{width:100%;background:rgba(20,18,16,.9);border:1px solid rgba(255,255,255,.18);
+  border-left:3px solid #a8302a;color:#efece4;font:inherit;font-size:14px;line-height:1.6;
+  letter-spacing:.03em;padding:13px 18px;cursor:pointer;text-align:left;
+  transition:background .16s,border-color .16s,transform .16s;
+  animation:opIn .3s cubic-bezier(.22,1,.36,1) both}
+@keyframes opIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+#gal-root .choice .op:hover{background:#a8302a;border-color:#a8302a;transform:translateX(6px)}
+#gal-root .choice .op:disabled{opacity:.5;cursor:default;transform:none}
+#gal-root .choice .op.sel{background:#c9a227;border-color:#c9a227;color:#141413;transform:translateX(6px)}
+#gal-root .choice .op.sel::after{content:" · 再点一次送出";font-size:11px;opacity:.8}
+#gal-root .choice .hint{color:#8d8880;font-size:10px;letter-spacing:.2em;text-align:center;margin-top:6px}
+#gal-root .choice .free{display:flex;gap:8px;margin-top:14px;align-items:stretch}
+#gal-root .choice .free .sep{display:flex;align-items:center;color:#5f5a52;font-size:10px;
+  letter-spacing:.24em;padding:0 4px}
+#gal-root .choice .fi{flex:1;min-width:0;background:rgba(20,18,16,.92);color:#efece4;
+  border:1px solid rgba(255,255,255,.18);font:inherit;font-size:13.5px;padding:11px 14px;
+  outline:none;transition:border-color .16s}
+#gal-root .choice .fi:focus{border-color:#c9a227}
+#gal-root .choice .fi::placeholder{color:#6b665e}
+#gal-root .choice .fs{background:#a8302a;border:1px solid #a8302a;color:#fff;font:inherit;
+  font-size:12px;letter-spacing:.18em;padding:0 20px;cursor:pointer;white-space:nowrap;
+  transition:background .16s}
+#gal-root .choice .fs:hover{background:#c23a32}
+
+/* 底部工具条：可前进可回退 */
+#gal-root .tools{flex:none;height:34px;display:flex;align-items:center;gap:8px;padding:0 10px;
+  background:rgba(0,0,0,.55);border-top:1px solid rgba(255,255,255,.1)}
+#gal-root .tools button{background:transparent;border:1px solid rgba(255,255,255,.22);
+  color:#b8b3a8;font:inherit;font-size:10.5px;letter-spacing:.1em;padding:3px 11px;cursor:pointer;
+  white-space:nowrap;transition:background .15s,color .15s}
+#gal-root .tools button:hover:not(:disabled){background:#a8302a;border-color:#a8302a;color:#fff}
+#gal-root .tools button:disabled{opacity:.3;cursor:default}
+#gal-root .tools .pos{font-family:"Cascadia Mono",Consolas,monospace;font-size:10px;color:#7d786f;
+  letter-spacing:.06em;min-width:96px;text-align:center}
+#gal-root .tools .bar{flex:1;height:3px;background:rgba(255,255,255,.1);position:relative;margin:0 4px}
+#gal-root .tools .bar i{position:absolute;left:0;top:0;bottom:0;background:#a8302a;transition:width .25s}
+</style>
+
+<div class="stage">
+  <div class="hud">
+    <span>入局第 <b class="d1">1</b> 日</span>
+    <span><b class="t1">08:00</b></span>
+    <span class="l1">纯白大厅</span>
+    <span class="sp"></span>
+    <span>沈念 <b class="hp h1">100</b></span>
+    <span>知夏 <b class="hp h2">100</b></span>
+    <span>积分 <b class="pt">10</b></span>
+  </div>
+  <div class="fig l" data-who="沈念"><img alt=""></div>
+  <div class="fig r" data-who="林知夏"><img alt=""></div>
+  <div class="fig c" data-who="猫头鹰管理员"><img alt=""></div>
+  <div class="nar"></div>
+  <div class="choice">
+    <div class="qt">— 你 要 怎 么 做 —</div>
+    <div class="ol"></div>
+    <div class="free">
+      <span class="sep">或</span>
+      <input class="fi" placeholder="自己写点什么…（回车送出）">
+      <button class="fs">送出</button>
+    </div>
+    <div class="hint">点选项直接送出，也可以自己写</div>
+  </div>
+
+  <div class="panel">
+    <div class="ph">
+      <span class="pt">STATUS</span>
+      <span class="pwn" style="font-size:13px;letter-spacing:.24em">沈念</span>
+      <span class="sp3"></span>
+      <button class="pw on" data-w="沈念">沈念</button>
+      <button class="pw" data-w="林知夏">林知夏</button>
+      <button class="pc">CLOSE</button>
+    </div>
+    <div class="pb">
+      <div class="pg"></div>
+      <div class="pn"></div>
+      <div class="pp"><img alt=""></div>
+    </div>
+  </div>
+
+  <div class="box">
+    <div class="who"></div>
+    <div class="line"></div>
+    <div class="next">▼</div>
+    <div class="cnt"></div>
+  </div>
+</div>
+<div class="tools">
+  <button class="pv">◀ 上一句</button>
+  <button class="nx">下一句 ▶</button>
+  <div class="bar"><i style="width:0%"></i></div>
+  <span class="pos">0 / 0</span>
+  <button class="go">回看楼层</button>
+</div>
+
+<script>
+(function(){
+  var R=document.getElementById('gal-root');
+  var REPO={a:['https://cdn.statically.io/gh/Tellccm/gal-webp-a@90e7f7d/gal-tachie/','https://raw.githack.com/Tellccm/gal-webp-a/90e7f7d/gal-tachie/','https://raw.githubusercontent.com/Tellccm/gal-webp-a/90e7f7d/gal-tachie/','https://cdn.jsdelivr.net/gh/Tellccm/gal-webp-a@90e7f7d/gal-tachie/'],
+  b:['https://cdn.statically.io/gh/Tellccm/gal-webp-b@f3cee8e/gal-tachie/','https://raw.githack.com/Tellccm/gal-webp-b/f3cee8e/gal-tachie/','https://raw.githubusercontent.com/Tellccm/gal-webp-b/f3cee8e/gal-tachie/','https://cdn.jsdelivr.net/gh/Tellccm/gal-webp-b@f3cee8e/gal-tachie/'],
+  c:['https://cdn.statically.io/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/','https://raw.githack.com/Tellccm/gal-webp-c/9d8a9a3/gal-tachie/','https://raw.githubusercontent.com/Tellccm/gal-webp-c/9d8a9a3/gal-tachie/','https://cdn.jsdelivr.net/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/']};
+  var BUCKET={"shen_G1":"a","shen_G3":"a","shen_I5":"a","shen_I1":"a","shen_G4":"a","shen_B1":"a","shen_B7":"a","shen_B4":"a","shen_A6":"a","zhi_I2":"a","shen_E5":"a","zhi_B3":"a","zhi_I4":"a","zhi_C4":"a","zhi_E5":"a","shen_F5":"a","shen_A3":"a","zhi_F5":"a","zhi_B7":"a","zhi_G3":"a","zhi_H3":"a","zhi_B2":"a","shen_F2":"b","shen_F4":"b","shen_I4":"b","shen_H3":"b","zhi_F2":"b","shen_A4":"b","shen_I3":"b","zhi_F4":"b","shen_F1":"b","shen_F3":"b","shen_C4":"b","zhi_E4":"b","zhi_A1":"b","zhi_B6":"b","shen_G5":"b","shen_B6":"b","zhi_A6":"b","zhi_A2":"b","zhi_H5":"b","zhi_H1":"b","shen_A5":"b","shen_B2":"b","zhi_G1":"c","shen_B3":"c","zhi_B1":"c","shen_I2":"c","shen_H1":"c","shen_B5":"c","shen_E4":"c","shen_H5":"c","zhi_I5":"c","zhi_B5":"c","zhi_I3":"c","shen_A1":"c","zhi_F3":"c","zhi_F1":"c","zhi_I1":"c","zhi_G5":"c","shen_A2":"c","zhi_A4":"c","zhi_A3":"c","zhi_G4":"c","zhi_B4":"c","owl":"c"};
+  function bucketOf(whoKey, pose){
+    return BUCKET[whoKey+'_'+pose] || BUCKET[whoKey+'_A1'] || 'a';
+  }
+  function repoBase(whoKey, pose){
+    if(location.protocol==='file:') return 'tachie/';
+    return REPO[bucketOf(whoKey,pose)][0];
+  }
+  var BASE=(location.protocol==='file:')?'tachie/':REPO.a[0];
+  var EXPR={'平静':'calm','微笑':'smile','羞怯':'blush','慌乱':'panic','隐忍':'thinking',
+    '失神':'sleepy','哭':'cry','怒':'angry','空洞':'despair','开心':'laugh','微笑2':'shysmile',
+    '脸红':'deepblush','困惑':'confused','惊讶':'surprised','害怕':'fearful','难过':'sad',
+    '生气':'rage','嫌弃':'disgust','震惊':'shocked','嫉妒':'jealous','打哈欠':'yawn','眨眼':'wink'};
+  var KEY={'沈念':'shen','林知夏':'zhi','猫头鹰管理员':'owl'};
+
+  var EXPR_ALIAS={'害羞':'羞怯','害臊':'羞怯','脸红红':'脸红','脸红透':'deepblush',
+    '悲':'难过','悲伤':'难过','哭泣':'哭','流泪':'哭','愤怒':'怒','发火':'生气',
+    '吃惊':'惊讶','吓到':'害怕','恐惧':'害怕','惊慌':'慌乱','高兴':'微笑','开心':'微笑',
+    '浅笑':'smile','温柔':'smile','疲惫':'失神','发困':'打哈欠','困倦':'打哈欠',
+    '忍住':'隐忍','压抑':'隐忍','愣住':'空洞','失魂':'空洞','羞怒':'生气','厌烦':'嫌弃'};
+  function resolveExpr(raw){
+    if(!raw) return '';
+    var s=String(raw).replace(/\s/g,'');
+    if(EXPR[s]) return EXPR[s];
+    if(/^[a-z]+$/i.test(s)){ var v=s.toLowerCase(); for(var q in EXPR){ if(EXPR[q]===v) return v; } }
+    if(EXPR_ALIAS[s] && EXPR[EXPR_ALIAS[s]]) return EXPR[EXPR_ALIAS[s]];
+    var ks=Object.keys(EXPR).sort(function(a,b){return b.length-a.length;});
+    for(var i=0;i<ks.length;i++){ if(s.indexOf(ks[i])>=0) return EXPR[ks[i]]; }
+    return '';
+  }
+  var POSE={
+    '交握':'A1','拘谨':'A1','双手交握':'A1','攥手':'A1','不安地站着':'A1',
+    '站立':'A2','自然':'A2','常态':'A2','垂手':'A2','站着':'A2',
+    '抚胸':'A3','按胸':'A3','心口':'A3','捂心口':'A3',
+    '掩唇':'A4','捂嘴':'A4','手背贴唇':'A4','咬唇':'A4',
+    '抱胸':'B6','抱臂':'B6','交叉手臂':'B6','环抱双臂':'B6','双手抱臂':'B6',
+    '托颊':'A6','摸脸':'A6','手托脸颊':'A6',
+    '叉腰':'B1','双手叉腰':'B1','强势':'B1',
+    '合十':'B7','恳求':'B7','祈祷':'B7','拜托':'B7','求饶':'B7',
+    '伸手':'B4','指向':'B4','递出':'B4','邀请':'B4','伸手示好':'B4',
+    '抚发':'B5','撩发':'B5','整理头发':'B5','撩开碎发':'B5','顺头发':'B5',
+    '衣角':'G5','衣摆':'G5','攥衣摆':'G5','双手抱在胸前':'B6','双臂交叉':'B6','交叉手臂':'B6',
+    '抱着手臂':'B6','双手抱头':'F2','捂面':'H3','托腮':'E5','双手合十':'B7','按额头':'F4',
+    '双手握拳':'E4','举拳':'F1','招手':'G1','捂胸':'A3','摸耳':'G3','抱住自己':'C4',
+    '交叠':'C4','抱住自己':'C4','双臂交叠':'C4','自我防卫':'C4',
+    '握拳':'E4','忍住':'E4','攥拳':'E4','期待':'E4',
+    '托下巴':'E5','沉思':'E5','思考':'E5','手托下巴':'E5',
+    '抗议':'F1','打气':'F1','握拳举起':'F1','举拳':'F1',
+    '抱头':'F2','崩溃':'F2','惊慌':'F2','捂头':'F2',
+    '摊手':'F3','无奈':'F3','耸肩':'F3','解释':'F3','摊开手':'F3',
+    '扶额':'F4','头疼':'F4','按额头':'F4',
+    '挥手':'G1','招呼':'G1','打招呼':'G1','抬起手':'G1',
+    '抚耳':'G3','耳后':'G3','摸耳':'G3','撩耳发':'G3',
+    '掩嘴':'G4','偷笑':'G4','惊讶掩口':'G4','轻掩口':'G4',
+    '抓衣摆':'G5','揪衣角':'G5','攥紧衣摆':'G5','捏衣角':'G5',
+    '捂脸':'H3','遮脸':'H3','捂面':'H3',
+    '比心':'I2','爱心':'I2','双手比心':'I2',
+    '比V':'I3','剪刀手':'I3','比耶':'I3',
+    '噤声':'I4','嘘':'I4','食指抵唇':'I4',
+    '高举挥手':'I5','双臂张开':'I5','热情招呼':'I5'
+  };
+  /* 表情 → 默认姿势（模型没写动作时按情绪自动挑，避免永远是同一张站姿） */
+  var AUTOPOSE={'calm':'A2','smile':'B2','blush':'G3','deepblush':'A4','panic':'F2',
+    'thinking':'E5','sleepy':'A1','cry':'H3','angry':'B1','rage':'B1','despair':'H3',
+    'laugh':'I3','shysmile':'G4','confused':'F3','surprised':'G4','shocked':'G4',
+    'fearful':'C4','sad':'A1','disgust':'B6','jealous':'B6','yawn':'A1','wink':'I3'};
+  /* 角色可用的姿势（知夏缺 A5） */
+  var NO_POSE={'林知夏':{'A5':'B6'}};
+
+  function pickPose(raw){
+    if(!raw) return '';
+    var s=String(raw).replace(/\s/g,'');
+    if(/^[A-I][1-9]$/i.test(s)) return s.toUpperCase();
+    if(POSE[s]) return POSE[s];
+    // 长词优先的词素表：模型写得再随意也能落到最近的姿势上
+    var MORPH=['双手抱在胸前','抱住自己','双臂交叉','交叉手臂','抱着手臂','抱臂','抱胸',
+      '双手抱头','抱头','捂住嘴','捂嘴','掩嘴','捂脸','遮脸','捂面',
+      '抓衣摆','揪衣角','攥衣摆','衣角','衣摆','叉腰',
+      '托下巴','托腮','扶下巴','抚发','撩发','顺头发','整理头发',
+      '双手合十','合十','祈祷','摊手','耸肩','扶额','按额头',
+      '双手握拳','握拳','举拳','比心','比V','比v','剪刀手','比耶',
+      '食指抵唇','噤声','挥手','招手','打招呼','伸手','递出','指向',
+      '抚胸','捂胸','按胸','抚耳','摸耳','双手交握','交握','攥手','垂手'];
+    for(var i=0;i<MORPH.length;i++){ if(s.indexOf(MORPH[i])>=0 && POSE[MORPH[i]]) return POSE[MORPH[i]]; }
+    for(var k in POSE){ if(k.length>1 && s.indexOf(k)>=0) return POSE[k]; }
+    return '';
+  }
+  function resolvePose(who, raw, suf){
+    var code=pickPose(raw);
+    if(!code) code=AUTOPOSE[suf]||'A1';
+    var alt=NO_POSE[who];
+    if(alt && alt[code]) code=alt[code];
+    return code;
+  }
+  /* 图片回退链：姿势+表情 → A1+表情 → 姿势+平静 → A1+平静 */
+  function setFig(img, who, pose, suf){
+    img.dataset.who=KEY[who];
+    img.dataset.chain=JSON.stringify([pose+'_'+suf,'A1_'+suf,pose+'_calm','A1_calm']);
+    img.dataset.step='0';
+    img.dataset.cdn='0';
+    img.onerror=function(){ figFallback(this); };
+    img.style.visibility='';
+    applyFigSrc(img);
+  }
+  function applyFigSrc(img){
+    var chain=[]; try{chain=JSON.parse(img.dataset.chain||'[]');}catch(e){}
+    var s=+img.dataset.step||0, c=+img.dataset.cdn||0;
+    if(s>=chain.length){ img.style.visibility='hidden'; return; }
+    var poseN=(chain[s]||'A1_calm').split('_')[0];
+    var bn=bucketOf(img.dataset.who,poseN);
+    var base=(location.protocol==='file:')?BASE:REPO[bn][c];
+    var src=base+img.dataset.who+'_'+chain[s]+'.webp';
+    if(img.getAttribute('src')!==src) img.src=src;
+  }
+  function figFallback(img){
+    var chain=[]; try{chain=JSON.parse(img.dataset.chain||'[]');}catch(e){}
+    var s=+img.dataset.step||0, c=+img.dataset.cdn||0;
+    var maxCdn=(location.protocol==='file:')?1:REPO.a.length;
+    c++;
+    if(c>=maxCdn){ c=0; s++; }
+    if(s>=chain.length){ img.style.visibility='hidden'; return; }
+    img.dataset.step=String(s); img.dataset.cdn=String(c);
+    applyFigSrc(img);
+  }
+
+  var beats=[], i=0, RAW_LEN=0, OPTS=[], LAST_OPTS=[];
+  var CHOICE=R.querySelector('.choice');
+  var FI=CHOICE?CHOICE.querySelector('.fi'):null;
+  var FS=CHOICE?CHOICE.querySelector('.fs'):null;
+
+
+  /* ── 原始文本清洗：不依赖正则，播放器自己兜底 ── */
+  function cleanRaw(t){
+    var src = String(t||'').replace(/\r/g,'');
+    var opts = [];
+
+    // 1) 收选项：<option>…</option>，或已有的 ▸ 行
+    src.replace(/<option(?![s])[^>]*>([\s\S]*?)<\/option>/gi, function(m,c){
+      var v = String(c||'').replace(/<[^>]+>/g,'').trim();
+      v = v.replace(/^[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D\s]+/,'');
+      if(v) opts.push(v);
+      return '';
+    });
+
+    // 2) 正文：有 <game> 就只取里面的
+    var gm = src.match(/<game[^>]*>([\s\S]*?)<\/game[^>]*>/i);
+    var body;
+    if(gm){
+      body = gm[1];
+    } else {
+      // 没 game 壳：砍掉思维链、摘要，从 think 结束处开始
+      body = src
+        .replace(/<think[^>]*>[\s\S]*?<\/think[^>]*>/gi,'')
+        .replace(/<\/?think[^>]*>/gi,'')
+        .replace(/<!--[\s\S]*?-->/g,'')
+        .replace(/<summary[^>]*>[\s\S]*$/i,'')
+        .replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi,'');
+    }
+
+    // 3) 清残留标签
+    body = body
+      .replace(/<\/?(game|options|summary|think)[^>]*>/gi,'')
+      .replace(/<option(?![s])[^>]*>/gi,'')
+      .replace(/<\/option>/gi,'')
+      .replace(/<!--[\s\S]*?-->/g,'');
+
+    // 4) 正文里如果还混着 ▸ 行，也收进 opts
+    var keep = [];
+    body.split(/\n/).forEach(function(ln){
+      if(/^\s*▸/.test(ln)){
+        var v = ln.replace(/^\s*▸\s*/,'').replace(/^[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D\s]+/,'').trim();
+        if(v) opts.push(v);
+      } else {
+        keep.push(ln);
+      }
+    });
+    body = keep.join('\n');
+
+    // 5) 选项去重（保持顺序）
+    var seen = {}, uniq = [];
+    opts.forEach(function(o){ if(!seen[o]){ seen[o]=1; uniq.push(o); } });
+
+    return { body: body.trim(), opts: uniq };
+  }
+
+  function parse(txt){
+    var cleaned = cleanRaw(txt);
+    LAST_OPTS = cleaned.opts;
+    txt = cleaned.body;
+    var cuts=['【密室生存与时间账本】','━━━━━━━━','【人员状态】','【共有积分】','【今日任务'];
+    var cut=-1;
+    for(var k=0;k<cuts.length;k++){var p=(txt||'').indexOf(cuts[k]); if(p>0&&(cut<0||p<cut))cut=p;}
+    var src=(cut>0?txt.slice(0,cut):(txt||'')).replace(/\r/g,'');
+    // 选项行之间只有单换行时也要能切开
+    src = src.replace(/\n[ \t]*(?=▸)/g, '\n\n');
+    // 『…』系统行同理
+    src = src.replace(/\n[ \t]*(?=『)/g, '\n\n');
+    var out=[];
+    var parts = src.split(/\n\s*\n/).map(function(x){return x.trim()}).filter(Boolean);
+    // 兜底一：只有一段但有换行 → 按单行切
+    if(parts.length <= 1 && /\n/.test(src)){
+      parts = src.split(/\n+/).map(function(x){return x.trim()}).filter(Boolean);
+    }
+    // 兜底二：还是一段且很长 → 按句末标点切
+    if(parts.length <= 1 && src.length > 200){
+      parts = src.split(/(?<=[。！？』」])/).map(function(x){return x.trim()}).filter(Boolean);
+      // 攒一攒，别切太碎
+      var merged=[], acc='';
+      parts.forEach(function(x){
+        acc += x;
+        if(acc.length >= 60){ merged.push(acc); acc=''; }
+      });
+      if(acc) merged.push(acc);
+      parts = merged;
+    }
+    parts.forEach(function(p){
+      p=p.trim(); if(!p) return;
+      if(p.indexOf('——')===0 && p.slice(-2)==='——'){ out.push({k:'scene',t:p}); return; }
+      if(p.charAt(0)==='『'){ out.push({k:'sys',t:p}); return; }
+      if(p.charAt(0)==='▸'){ out.push({k:'opt',t:p}); return; }
+      var m=p.match(/^【([^】]+)】/);
+      if(m){
+        var w=m[1],e='',po='',b=w.split('|');
+        if(b.length>=2){w=b[0].trim();e=b[1].trim();}
+        if(b.length>=3){po=b[2].trim();}
+        out.push({k:'say',w:w,e:e,p:po,t:p.replace(/^【[^】]*】/,'')});
+        return;
+      }
+      out.push({k:'nar',t:p});
+    });
+    return out;
+  }
+
+  // 把逐段切成「块」：连续的旁白合并，台词单独一块，选项抽出来单独放
+  function chunkify(list){
+    var out=[], buf=[];
+    list.forEach(function(b){
+      if(b.k==='opt'){
+        var ot=b.t.replace(/^▸\s*/,'');
+        // 剥掉行首 emoji / 符号，避免被图片标签扩展接管
+        ot=ot.replace(/^[\uD800-\uDFFF\u2600-\u27BF\uFE0F\u200D\s]+/,'');
+        if(ot) OPTS.push(ot);
+        if(buf.length){ out.push({k:'nar',items:buf}); buf=[]; }
+        return;
+      }
+      if(b.k==='say'){
+        if(buf.length){ out.push({k:'nar',items:buf}); buf=[]; }
+        out.push({k:'say',w:b.w,e:b.e,p:b.p,t:b.t});
+      } else { buf.push(b); }
+    });
+    if(buf.length) out.push({k:'nar',items:buf});
+    return out;
+  }
+
+  function paint(){
+    var b=beats[i]; if(!b) return;
+    var nar=R.querySelector('.nar'), box=R.querySelector('.box'),
+        who=R.querySelector('.who'), line=R.querySelector('.line');
+
+    if(b.k==='say'){
+      nar.style.display='none';
+      box.classList.add('on');
+      who.style.display='block';
+      who.className='who'+(b.w.indexOf('猫头鹰')>=0?' owl':'');
+      who.textContent=b.w;
+      line.textContent=b.t;
+      // 立绘
+      var isOwl = (b.w==='猫头鹰管理员');
+      var owlFig=R.querySelector('.fig[data-who="猫头鹰管理员"]');
+      if(owlFig){
+        owlFig.classList.toggle('on', isOwl);
+        if(isOwl){
+          var oi=owlFig.querySelector('img');
+          var oSrc=repoBase('owl','owl')+'owl_calm.webp';
+          if(oi.getAttribute('src')!==oSrc) oi.src=oSrc;
+        }
+      }
+      ['沈念','林知夏'].forEach(function(w){
+        var f=R.querySelector('.fig[data-who="'+w+'"]');
+        var on = (!isOwl && w===b.w);
+        f.classList.toggle('on', on);
+        if(on && w==='猫头鹰管理员'){
+          var fimg=f.querySelector('img');
+          var fsrc=repoBase('owl','owl')+'owl_calm.webp';
+          if(fimg.getAttribute('src')!==fsrc) fimg.src=fsrc;
+        } else if(on){
+          var suf=resolveExpr(b.e)||null;
+          if(!suf){
+            var d=(typeof getAllVariables==='function')?(function(){try{var v=getAllVariables()||{};var s=v.stat_data||v;if(Array.isArray(s))s=s[0]||{};return s[w]||{};}catch(e){return {};}})():{};
+            suf=resolveExpr(d.表情)||'calm';
+          }
+          var pose=resolvePose(w, b.p, suf);
+          var img=f.querySelector('img');
+          setFig(img, w, pose, suf);
+          f.classList.remove('pop'); void f.offsetWidth; f.classList.add('pop');
+        }
+      });
+    } else {
+      // 旁白：文字直接浮在画面上，没有对话框，没有立绘
+      box.classList.remove('on');
+      ['沈念','林知夏','猫头鹰管理员'].forEach(function(w){
+        var f=R.querySelector('.fig[data-who="'+w+'"]');
+        if(f) f.classList.remove('on');
+      });
+      nar.style.display='block';
+      nar.className='nar';
+      nar.innerHTML = b.items.map(function(x){
+        var cls = x.k==='scene' ? 's-scene' : (x.k==='sys' ? 's-sys' : (x.k==='opt' ? 's-opt' : ''));
+        var tag = (x.k==='opt') ? 'div' : 'p';
+        return '<'+tag+(cls?' class="'+cls+'"':'')+'>'+x.t.replace(/</g,'&lt;')+'</'+tag+'>';
+      }).join('');
+      nar.style.animation='none'; void nar.offsetWidth; nar.style.animation='';
+    }
+
+    nar.scrollTop = 0;
+    var pos=(i+1)+' / '+beats.length;
+    R.querySelector('.cnt').textContent=pos;
+    var tb=R.querySelector('.tools .pos'), tbBar=R.querySelector('.tools .bar i');
+    if(tb) tb.textContent=pos;
+    if(tbBar) tbBar.style.width=((i+1)/beats.length*100).toFixed(1)+'%';
+    var pv=R.querySelector('.tools .pv'), nx=R.querySelector('.tools .nx');
+    if(pv) pv.disabled = (i<=0);
+    if(nx) nx.disabled = (i>=beats.length-1);
+    R.querySelector('.next').textContent = (i<beats.length-1) ? '▼' : 'END';
+  }
+
+  function hud(){
+    try{
+      if(typeof getAllVariables!=='function') return;
+      var v=getAllVariables()||{}, D=v.stat_data||v;
+      if(Array.isArray(D)) D=D[0]||{};
+      function p(o,path,dflt){try{var c=o;path.split('.').forEach(function(k){c=c[k]});return (c===undefined||c===null)?dflt:c;}catch(e){return dflt;}}
+      R.querySelector('.d1').textContent=p(D,'世界.入局日',1);
+      R.querySelector('.t1').textContent=p(D,'世界.时刻','08:00');
+      R.querySelector('.l1').textContent=p(D,'世界.地点','纯白大厅');
+      R.querySelector('.h1').textContent=p(D,'沈念.血量',100);
+      R.querySelector('.h2').textContent=p(D,'林知夏.血量',100);
+      R.querySelector('.pt').textContent=p(D,'积分.共有',10);
+    }catch(e){}
+  }
+  hud(); setInterval(hud, 2500);
+
+  /* ── 状态面板 ── */
+  var pnWho='沈念';
+  function gv(path, dflt){
+    try{
+      if(typeof getAllVariables!=='function') return dflt;
+      var v=getAllVariables()||{}, D=v.stat_data||v;
+      if(Array.isArray(D)) D=D[0]||{};
+      var c=D; path.split('.').forEach(function(k){c=c[k]});
+      return (c===undefined||c===null)?dflt:c;
+    }catch(e){return dflt;}
+  }
+  var GT=[[85,'托付'],[65,'依赖'],[45,'松动'],[25,'戒备'],[0,'陌生']];
+  var GS=[[85,'煎熬'],[65,'难堪'],[45,'羞窘'],[20,'平静'],[0,'麻木']];
+  var GA=[[85,'失守'],[65,'临界'],[40,'难耐'],[15,'微动'],[0,'平静']];
+  var GD=[[80,'固守'],[60,'动摇'],[40,'裂开'],[20,'摇摇欲坠'],[0,'崩']];
+  function gd(v,t){for(var i=0;i<t.length;i++){if(v>=t[i][0])return t[i][1];}return t[t.length-1][1];}
+
+  function renderPanel(){
+    var hp=+gv(pnWho+'.血量',100), tr=+gv(pnWho+'.信赖',0), sh=+gv(pnWho+'.羞耻',0),
+        ar=+gv(pnWho+'.情动',0), rs=+gv(pnWho+'.防线',100), stg=+gv(pnWho+'.阶段',1);
+    function row(n,v,pct,note,isHp){
+      return '<div class="gp'+(isHp?' hp':'')+'"><div class="lb"><span>'+n+'</span>'
+        +(note?'<em>'+note+'</em>':'')+'<b>'+(+v).toFixed(1)+'</b></div>'
+        +'<div class="tp"><i style="width:'+Math.max(0,Math.min(100,pct))+'%"></i></div></div>';
+    }
+    R.querySelector('.panel .pg').innerHTML =
+      row('血量',hp,hp,'',true)+row('信赖',tr,tr,gd(tr,GT))+row('羞耻',sh,sh,gd(sh,GS))
+      +row('情动',ar,ar,gd(ar,GA))+row('防线',rs,rs,gd(rs,GD));
+    function line(k,v){var big=(typeof v==='string'&&v.length>10);
+      return '<div class="rw"><span>'+k+'</span>'+(big?'<span>'+v+'</span>':'<b>'+v+'</b>')+'</div>';}
+    var inj=gv(pnWho+'.伤势',[])||[];
+    R.querySelector('.panel .pn').innerHTML =
+      '<div class="nt"><h4>身 体</h4>'+line('饱腹',gv(pnWho+'.饱腹','微饿'))+line('体力',gv(pnWho+'.体力','充沛'))
+        +line('衣着',gv(pnWho+'.衣着','完好'))+line('伤势',inj.length?inj.join('、'):'无')+'</div>'
+      +'<div class="nt"><h4>称 谓</h4>'+line('她叫你',gv(pnWho+'.称呼','—'))
+        +line('阶段','Ⅰ Ⅱ Ⅲ Ⅳ'.split(' ')[Math.max(0,Math.min(3,stg-1))])
+        +line('表情',gv(pnWho+'.表情','平静'))+'</div>';
+    var e=gv(pnWho+'.表情','平静');
+    R.querySelector('.panel .pp img').src=repoBase(KEY[pnWho],'A1')+KEY[pnWho]+'_A1_'+(EXPR[e]||'calm')+'.webp';
+    Array.prototype.forEach.call(R.querySelectorAll('.panel .pw'),function(b){
+      b.classList.toggle('on', b.dataset.w===pnWho);
+    });
+  }
+  function panelOpen(){
+    R.querySelector('.panel').classList.add('on');
+    renderPanel();
+  }
+  function panelClose(){ R.querySelector('.panel').classList.remove('on'); }
+  Array.prototype.forEach.call(R.querySelectorAll('.panel .pw'),function(b){
+    b.addEventListener('click',function(e){e.stopPropagation();pnWho=b.dataset.w;renderPanel();});
+  });
+  var pcBtn=R.querySelector('.panel .pc');
+  if(pcBtn) pcBtn.addEventListener('click',function(e){e.stopPropagation();panelClose();});
+
+  // 状态条上的点击不当作翻页
+  var hudEl=R.querySelector('.hud');
+  if(hudEl){
+    hudEl.addEventListener('click',function(e){ e.stopPropagation(); panelOpen(); });
+    hudEl.addEventListener('mousedown',function(e){ e.stopPropagation(); });
+    hudEl.addEventListener('pointerdown',function(e){ e.stopPropagation(); });
+  }
+
+
+  function showChoices(){
+    var got = getOptions();
+    var ol = CHOICE.querySelector('.ol');
+    ol.innerHTML = '';
+    var picked = null;
+    got.list.forEach(function(txt, idx){
+      var b = document.createElement('button');
+      b.className = 'op';
+      b.style.animationDelay = (idx*70)+'ms';
+      b.textContent = txt;
+      b.addEventListener('click', function(e){
+        e.stopPropagation();
+        if(picked === b){          // 第二次点同一个 → 发送
+          sendChoice(txt);
+          return;
+        }
+        if(picked) picked.classList.remove('sel');
+        picked = b;
+        b.classList.add('sel');    // 第一次点 → 只选中
+      });
+      ol.appendChild(b);
+    });
+    var hint = CHOICE.querySelector('.hint');
+    if(hint) hint.textContent = got.list.length ? '点一下选中，再点一次送出' : '想做什么，直接写';
+    CHOICE.classList.add('on');
+    setTimeout(function(){
+      var fi = CHOICE.querySelector('.fi');
+      if(fi && got.auto) fi.focus();
+    }, 60);
+    return true;
+  }
+
+
+
+  /* 选项：只认模型写的。没有就不显示选项按钮，只留输入框。 */
+  function getOptions(){
+    return { list: OPTS.slice(), auto: false };
+  }
+
+  function hideChoices(){ if(CHOICE) CHOICE.classList.remove('on'); }
+
+  function sendChoice(txt, btn){
+    // 防连点
+    Array.prototype.forEach.call(CHOICE.querySelectorAll('.op'),function(b){ b.disabled=true; });
+    var done=function(){ if(FI) FI.value=''; hideChoices(); };
+    try{
+      if(typeof createChatMessages==='function'){
+        createChatMessages([{role:'user', content:txt}]).then(function(){
+          if(typeof triggerSlash==='function') return triggerSlash('/trigger');
+        }).then(done).catch(done);
+        return;
+      }
+    }catch(e){ console.warn('[gal] 发送失败', e); }
+    // 退路：写进输入框再触发
+    try{
+      var ta=window.parent.document.getElementById('send_textarea');
+      if(ta){ ta.value=txt; ta.dispatchEvent(new Event('input',{bubbles:true})); }
+      if(typeof triggerSlash==='function') triggerSlash('/trigger');
+      done();
+    }catch(e){ done(); }
+  }
+
+  function freeSend(){
+    if(!FI) return;
+    var t=(FI.value||'').trim();
+    if(!t) return;
+    FI.value='';
+    sendChoice(t, FS);
+  }
+  if(FS) FS.addEventListener('click',function(e){ e.stopPropagation(); freeSend(); });
+  if(FI){
+    FI.addEventListener('keydown',function(e){
+      e.stopPropagation();
+      if(e.key==='Enter'){ e.preventDefault(); freeSend(); }
+    });
+    FI.addEventListener('click',function(e){ e.stopPropagation(); });
+  }
+
+  var PV=R.querySelector('.tools .pv'), NX=R.querySelector('.tools .nx'), GO=R.querySelector('.tools .go');
+  if(PV) PV.addEventListener('click',function(e){ e.stopPropagation(); if(i>0){ i--; paint(); } });
+  if(NX) NX.addEventListener('click',function(e){
+    e.stopPropagation();
+    if(CHOICE.classList.contains('on')) return;
+    if(i<beats.length-1){ i++; paint(); }
+    else { showChoices(); }
+  });
+  if(GO) GO.addEventListener('click',function(e){
+    e.stopPropagation();
+    // 回看楼层：滚到上一条消息
+    try{
+      var id=getCurrentMessageId();
+      var prev=window.parent.document.querySelector('.mes[mesid="'+(id-1)+'"]');
+      if(prev){ prev.scrollIntoView({behavior:'smooth',block:'center'}); }
+    }catch(err){}
+  });
+
+  R.querySelector('.stage').addEventListener('click',function(){
+    if(CHOICE.classList.contains('on')) return;   // 选项层开着时不翻页
+    if(i<beats.length-1){ i++; paint(); }
+    else {
+      // 到末尾：有选项就弹，没有就提示
+      showChoices();
+      var nx=R.querySelector('.next');
+      if(nx){ nx.textContent='已到末尾'; nx.style.color='#7d786f'; }
+    }
+  });
+
+  function setData(text){
+    RAW_LEN=String(text||'').length;
+    OPTS=[]; hideChoices();
+    LAST_OPTS=[];
+    beats=chunkify(parse(text));
+    OPTS = LAST_OPTS.slice();
+    i=0;
+    try{ console.log('[gal] 原文', RAW_LEN, '字 ->', beats.length, '块'); }catch(e){}
+    if(!beats.length){
+      R.querySelector('.nar').style.display='block';
+      R.querySelector('.nar').textContent='（没有内容）';
+      return;
+    }
+    paint();
+  }
+
+  // 高度按视口算：占父窗口 68%，上下限 480~760
+  function fitHeight(){
+    var vh = 900;
+    try{ vh = window.parent.innerHeight || window.parent.document.documentElement.clientHeight || 900; }catch(e){}
+    var h = Math.round(vh * 0.68);
+    h = Math.max(480, Math.min(760, h));
+    R.style.setProperty('--gal-h', h + 'px');
+    try{
+      if(window.frameElement){
+        window.frameElement.style.height = h + 'px';
+        window.frameElement.style.minHeight = h + 'px';
+        window.frameElement.style.display = 'block';
+      }
+    }catch(e){}
+  }
+  fitHeight();
+  try{ window.parent.addEventListener('resize', fitHeight); }catch(e){}
+  try{ R.style.display='flex'; }catch(e){}
+
+  // 直接读本楼层正文
+  function boot(){
+    var txt='';
+    try{
+      if(typeof getChatMessages==='function' && typeof getCurrentMessageId==='function'){
+        var a=getChatMessages(getCurrentMessageId());
+        if(a&&a[0]) txt=a[0].message||a[0].mes||'';
+      }
+    }catch(e){}
+    if(!txt){
+      try{
+        var ctx=SillyTavern.getContext();
+        var m=ctx.chat&&ctx.chat[getCurrentMessageId()];
+        if(m) txt=m.mes||m.message||'';
+      }catch(e){}
+    }
+    if(txt) setData(txt);
+    else {
+      R.querySelector('.nar').style.display='block';
+      R.querySelector('.nar').textContent='（没有读到正文）';
+    }
+  }
+  boot();
+
+  // 兼容外部投喂
+  window.addEventListener('message',function(e){
+    var d=e.data; if(!d||d.type!=='gal:data')return;
+    setData(d.text);
+  });
+})();
+</script>
+</div>
