@@ -570,11 +570,28 @@
     R.querySelector('.next').textContent = (i<beats.length-1) ? '▼' : 'END';
   }
 
+  /* ── 变量读取：srcdoc iframe 里没有助手注入的函数，逐层往外找，并接受外部推送 ── */
+  var __galVars = null;
+  function varsData(){
+    if(__galVars){ return __galVars.stat_data || __galVars || {}; }
+    var cands = [];
+    try{ if(typeof getAllVariables === 'function') cands.push(getAllVariables); }catch(e){}
+    try{ if(window.parent && window.parent !== window && typeof window.parent.getAllVariables === 'function') cands.push(window.parent.getAllVariables); }catch(e){}
+    try{ if(window.top && window.top !== window && typeof window.top.getAllVariables === 'function') cands.push(window.top.getAllVariables); }catch(e){}
+    for(var i=0;i<cands.length;i++){
+      try{
+        var v = cands[i]() || {};
+        var D = v.stat_data || v;
+        if(Array.isArray(D)) D = D[0] || {};
+        if(D && Object.keys(D).length) return D;
+      }catch(e){}
+    }
+    return {};
+  }
+
   function hud(){
     try{
-      if(typeof getAllVariables!=='function') return;
-      var v=getAllVariables()||{}, D=v.stat_data||v;
-      if(Array.isArray(D)) D=D[0]||{};
+      var D=varsData();
       function p(o,path,dflt){try{var c=o;path.split('.').forEach(function(k){c=c[k]});return (c===undefined||c===null)?dflt:c;}catch(e){return dflt;}}
       R.querySelector('.d1').textContent=p(D,'世界.入局日',1);
       R.querySelector('.t1').textContent=p(D,'世界.时刻','08:00');
@@ -590,9 +607,8 @@
   var pnWho='沈念';
   function gv(path, dflt){
     try{
-      if(typeof getAllVariables!=='function') return dflt;
-      var v=getAllVariables()||{}, D=v.stat_data||v;
-      if(Array.isArray(D)) D=D[0]||{};
+      var D=varsData();
+      if(!D || !Object.keys(D).length) return dflt;
       var c=D; path.split('.').forEach(function(k){c=c[k]});
       return (c===undefined||c===null)?dflt:c;
     }catch(e){return dflt;}
@@ -898,7 +914,7 @@
       }catch(e){}
     }
     if(txt) setData(txt);
-    else {
+    else if(window.parent === window){
       R.querySelector('.nar').style.display='block';
       R.querySelector('.nar').textContent='（没有读到正文）';
     }
@@ -925,8 +941,9 @@
 
   // 兼容外部投喂
   window.addEventListener('message',function(e){
-    var d=e.data; if(!d||d.type!=='gal:data')return;
-    setData(d.text);
+    var d=e.data; if(!d) return;
+    if(d.type==='gal:data'){ setData(d.text); return; }
+    if(d.type==='gal:vars'){ __galVars=d.vars||null; hud(); return; }
   });
 })();
 </script>
