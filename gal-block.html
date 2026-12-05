@@ -765,6 +765,7 @@
     // 防连点
     Array.prototype.forEach.call(CHOICE.querySelectorAll('.op'),function(b){ b.disabled=true; });
     var done=function(){ if(FI) FI.value=''; hideChoices(); };
+    // 1) 助手环境里直接建消息
     try{
       if(typeof createChatMessages==='function'){
         createChatMessages([{role:'user', message:txt}]).then(function(){
@@ -772,14 +773,28 @@
         }).then(done).catch(done);
         return;
       }
-    }catch(e){ console.warn('[gal] 发送失败', e); }
-    // 退路：写进输入框再触发
+    }catch(e){}
+    // 2) iframe 环境：写进酒馆输入框，点发送按钮（同源可直接操作）
     try{
-      var ta=window.parent.document.getElementById('send_textarea');
-      if(ta){ ta.value=txt; ta.dispatchEvent(new Event('input',{bubbles:true})); }
-      if(typeof triggerSlash==='function') triggerSlash('/trigger');
-      done();
-    }catch(e){ done(); }
+      var P=(window.parent && window.parent!==window) ? window.parent : null;
+      var doc=P ? P.document : document;
+      var ta=doc.getElementById('send_textarea');
+      if(ta){
+        ta.value=txt;
+        var Ev=(P && P.Event) ? P.Event : Event;
+        ta.dispatchEvent(new Ev('input',{bubbles:true}));
+        var sb=doc.getElementById('send_but');
+        if(sb){ sb.click(); done(); return; }
+        var form=doc.getElementById('send_form');
+        if(form){ form.dispatchEvent(new Ev('submit',{bubbles:true,cancelable:true})); done(); return; }
+      }
+    }catch(e){}
+    // 3) 最后：斜杠命令
+    try{
+      var ts=(window.parent && window.parent.triggerSlash) || (typeof triggerSlash==='function'?triggerSlash:null);
+      if(typeof ts==='function'){ ts('/send '+txt); done(); return; }
+    }catch(e){}
+    done();
   }
 
   function freeSend(){
