@@ -211,6 +211,7 @@
   c:['https://testingcf.jsdelivr.net/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/','https://cdn.jsdelivr.net/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/','https://cdn.statically.io/gh/Tellccm/gal-webp-c@9d8a9a3/gal-tachie/','https://raw.githack.com/Tellccm/gal-webp-c/9d8a9a3/gal-tachie/','https://raw.githubusercontent.com/Tellccm/gal-webp-c/9d8a9a3/gal-tachie/']};
   var BUCKET={"shen_G1":"a","shen_G3":"a","shen_I5":"a","shen_I1":"a","shen_G4":"a","shen_B1":"a","shen_B7":"a","shen_B4":"a","shen_A6":"a","zhi_I2":"a","shen_E5":"a","zhi_B3":"a","zhi_I4":"a","zhi_C4":"a","zhi_E5":"a","shen_F5":"a","shen_A3":"a","zhi_F5":"a","zhi_B7":"a","zhi_G3":"a","zhi_H3":"a","zhi_B2":"a","shen_F2":"b","shen_F4":"b","shen_I4":"b","shen_H3":"b","zhi_F2":"b","shen_A4":"b","shen_I3":"b","zhi_F4":"b","shen_F1":"b","shen_F3":"b","shen_C4":"b","zhi_E4":"b","zhi_A1":"b","zhi_B6":"b","shen_G5":"b","shen_B6":"b","zhi_A6":"b","zhi_A2":"b","zhi_H5":"b","zhi_H1":"b","shen_A5":"b","shen_B2":"b","zhi_G1":"c","shen_B3":"c","zhi_B1":"c","shen_I2":"c","shen_H1":"c","shen_B5":"c","shen_E4":"c","shen_H5":"c","zhi_I5":"c","zhi_B5":"c","zhi_I3":"c","shen_A1":"c","zhi_F3":"c","zhi_F1":"c","zhi_I1":"c","zhi_G5":"c","shen_A2":"c","zhi_A4":"c","zhi_A3":"c","zhi_G4":"c","zhi_B4":"c","owl":"c"};
   function bucketOf(whoKey, pose){
+    if(whoKey==='owl') return BUCKET['owl'] || 'c';
     return BUCKET[whoKey+'_'+pose] || BUCKET[whoKey+'_A1'] || 'a';
   }
   function repoBase(whoKey, pose){
