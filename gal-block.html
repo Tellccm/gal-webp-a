@@ -914,12 +914,13 @@
     var vh = 900;
     try{ vh = window.parent.innerHeight || window.parent.document.documentElement.clientHeight || 900; }catch(e){}
     var h = Math.round(vh * 0.68);
-    h = Math.max(480, Math.min(760, h));
+    h = Math.max(480, Math.min(720, h));
+    var TOOLS = 38;   // 工具栏 + 边框，iframe 要额外留出来
     R.style.setProperty('--gal-h', h + 'px');
     try{
       if(window.frameElement){
-        window.frameElement.style.height = h + 'px';
-        window.frameElement.style.minHeight = h + 'px';
+        window.frameElement.style.height = (h + TOOLS) + 'px';
+        window.frameElement.style.minHeight = (h + TOOLS) + 'px';
         window.frameElement.style.display = 'block';
       }
     }catch(e){}
