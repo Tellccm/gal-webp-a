@@ -369,15 +369,14 @@
         .replace(/<UpdateVariable[\s\S]*?<\/UpdateVariable>/gi,'');
     }
 
-    // 3) 清残留标签（含预设的柏宝书时间标签/隐藏尾注）
+    // 3) 通用清洗（不再逐个维护标签名单）
+    //    ① 已知隐藏块：成对标签连内容整块删
+    //    ② 其余任何 XML 风格标签：只剥标签，保留文字
     body = body
-      .replace(/<bbs_(?:start|end|items|vars)>[\s\S]*?<\/bbs_(?:start|end|items|vars)>/gi,'')
-      .replace(/<\/?bbs_(?:start|end|items|vars)\b[^>]*>/gi,'')
-      .replace(/<shujuku[\s\S]*?<\/shujuku>/gi,'')
-      .replace(/<\/?(game|options|summary|think)[^>]*>/gi,'')
-      .replace(/<option(?![s])[^>]*>/gi,'')
-      .replace(/<\/option>/gi,'')
-      .replace(/<!--[\s\S]*?-->/g,'');
+      .replace(/<!--[\s\S]*?-->/g,'')
+      .replace(/<(summary|UpdateVariable|JSONPatch|Analysis|bbs_start|bbs_end|bbs_items|bbs_vars|shujuku|think|think_nya|comment|story|meta|state|options_internal)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'')
+      .replace(/<br\s*\/?>/gi,'\n')
+      .replace(/<\/?[a-zA-Z][a-zA-Z0-9_:.\-]*\b[^<>]*?\/?>/g,'');
 
     // 4) 正文里如果还混着 ▸ 行，也收进 opts
     var keep = [];
