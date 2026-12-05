@@ -920,6 +920,9 @@
 
   boot();
 
+  // 告诉外层：播放器已就绪，可以隐藏原始文本
+  try{ if(window.parent && window.parent!==window) window.parent.postMessage({type:'gal:ready'},'*'); }catch(e){ try{ parent.postMessage({type:'gal:ready'},'*'); }catch(e2){} }
+
   // 兼容外部投喂
   window.addEventListener('message',function(e){
     var d=e.data; if(!d||d.type!=='gal:data')return;
