@@ -196,12 +196,14 @@
       <button class="pw on" data-w="沈念">沈念</button>
       <button class="pw" data-w="林知夏">林知夏</button>
       <button class="psh">商店</button>
+      <button class="pbg">背包</button>
       <button class="pc">CLOSE</button>
     </div>
     <div class="pb">
       <div class="pg"></div>
       <div class="pn"></div>
       <div class="shop"></div>
+      <div class="shop bag"></div>
       <div class="pp"><img alt=""></div>
     </div>
   </div>
@@ -648,12 +650,12 @@
   }
   function panelOpen(){
     R.querySelector('.panel').classList.add('on');
-    showShop(false);
+    showSub('');
     renderPanel();
   }
   function panelClose(){ R.querySelector('.panel').classList.remove('on'); }
   Array.prototype.forEach.call(R.querySelectorAll('.panel .pw'),function(b){
-    b.addEventListener('click',function(e){e.stopPropagation();pnWho=b.dataset.w;showShop(false);renderPanel();});
+    b.addEventListener('click',function(e){e.stopPropagation();pnWho=b.dataset.w;showSub('');renderPanel();});
   });
   var pcBtn=R.querySelector('.panel .pc');
   if(pcBtn) pcBtn.addEventListener('click',function(e){e.stopPropagation();panelClose();});
@@ -666,21 +668,43 @@
     ['清洁口',[['清洁',2,'身体与衣物瞬间恢复洁净，衣物回到完好']]],
     ['赎躯格',[['复活',80,'限 24 小时窗口']]]
   ];
-  function showShop(on){
-    var shop=R.querySelector('.panel .shop');
-    if(!shop) return;
-    shop.classList.toggle('on', !!on);
+  function act(op, name){
+    try{
+      var P=(window.parent && window.parent!==window) ? window.parent : null;
+      if(P && P.dispatchEvent && P.CustomEvent){
+        P.dispatchEvent(new P.CustomEvent('gal:action',{detail:{op:op,name:name,reqId:Date.now()+'_'+Math.random()}}));
+        return true;
+      }
+    }catch(e){}
+    return false;
+  }
+  function note(el, txt){
+    if(!el) return;
+    var n=el.querySelector('.actmsg');
+    if(!n){
+      n=document.createElement('div');
+      n.className='actmsg';
+      n.style.cssText='font-size:10.5px;color:#c9a227;padding:4px 2px;border-bottom:1px solid rgba(201,162,39,.25);margin-bottom:4px';
+      el.insertBefore(n, el.firstChild);
+    }
+    n.textContent=txt;
+  }
+  function showSub(which){
+    var shop=R.querySelector('.panel .shop:not(.bag)');
+    var bag=R.querySelector('.panel .bag');
+    if(shop) shop.classList.toggle('on', which==='shop');
+    if(bag) bag.classList.toggle('on', which==='bag');
     ['.pg','.pn','.pp'].forEach(function(sel){
       var el=R.querySelector('.panel '+sel);
-      if(el) el.style.display = on ? 'none' : '';
+      if(el) el.style.display = which ? 'none' : '';
     });
-    if(on) renderShop();
+    if(which==='shop') renderShop();
+    if(which==='bag') renderBag();
   }
   function renderShop(){
-    var box=R.querySelector('.panel .shop');
+    var box=R.querySelector('.panel .shop:not(.bag)');
     if(!box) return;
-    var pts=0;
-    try{ pts=+gv('积分.共有',0)||0; }catch(e){}
+    var pts=+gv('积分.共有',0)||0;
     var html='';
     SHOP_DATA.forEach(function(g){
       html+='<div class="sg">'+g[0]+'</div>';
@@ -690,19 +714,52 @@
           +'<span>'+it[0]+'<em>'+it[2]+'</em></span><b>'+it[1]+' 分</b></div>';
       });
     });
-    html+='<div class="sf">当前积分 '+pts+'　·　点商品即发送兑换</div>';
+    html+='<div class="sf">当前积分 '+pts+'　·　点商品直接买入（前端结算）</div>';
     box.innerHTML=html;
     Array.prototype.forEach.call(box.querySelectorAll('.si'),function(el){
       el.addEventListener('click',function(e){
         e.stopPropagation();
         if(el.classList.contains('no')) return;
-        panelClose(); showShop(false);
-        sendChoice('我要兑换：'+el.dataset.k+'（'+el.dataset.p+' 积分）');
+        if(act('buy', el.dataset.k)) note(box, '买入请求：'+el.dataset.k);
+      });
+    });
+  }
+  function renderBag(){
+    var box=R.querySelector('.panel .bag');
+    if(!box) return;
+    var bag=[];
+    try{ bag = gv('玩家.背包',[]) || []; }catch(e){}
+    if(!Array.isArray(bag)) bag=[];
+    var html='';
+    if(!bag.length){
+      html='<div class="sf">背包是空的，先去商店买点东西</div>';
+    } else {
+      bag.forEach(function(it){
+        if(!it) return;
+        var name=it.名称||it.name||'';
+        var q=+it.数量||1;
+        html+='<div class="si" data-k="'+name+'"><span>'+name+'<em>× '+q+'</em></span><b>使用</b></div>';
+      });
+    }
+    box.innerHTML=html;
+    Array.prototype.forEach.call(box.querySelectorAll('.si'),function(el){
+      el.addEventListener('click',function(e){
+        e.stopPropagation();
+        if(act('use', el.dataset.k)) note(box, '使用请求：'+el.dataset.k);
       });
     });
   }
   var pshBtn=R.querySelector('.panel .psh');
-  if(pshBtn) pshBtn.addEventListener('click',function(e){e.stopPropagation();showShop(true);});
+  if(pshBtn) pshBtn.addEventListener('click',function(e){e.stopPropagation();showSub('shop');});
+  var pbgBtn=R.querySelector('.panel .pbg');
+  if(pbgBtn) pbgBtn.addEventListener('click',function(e){e.stopPropagation();showSub('bag');});
+
+  // 结算结果回执
+  window.addEventListener('message',function(e){
+    var d=e.data; if(!d||d.type!=='gal:action-result') return;
+    var box=R.querySelector('.panel .shop.on') || R.querySelector('.panel .bag.on');
+    if(box && d.res) note(box, d.res.msg||'');
+  });
 
   /* ── 工具栏：选项重开 + 键盘翻页 ── */
   var optBtn=R.querySelector('.tools .optb');
