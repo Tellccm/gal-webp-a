@@ -950,7 +950,22 @@
     return out;
   }
 
+  function hlName(kind){
+    try{
+      var P=(window.parent && window.parent!==window) ? window.parent : null;
+      if(P){
+        if(kind==='user' && P.name1) return P.name1;
+        if(kind==='char' && P.name2) return P.name2;
+      }
+      if(kind==='user' && typeof name1!=='undefined' && name1) return name1;
+      if(kind==='char' && typeof name2!=='undefined' && name2) return name2;
+    }catch(e){}
+    return kind==='user' ? '你' : '房间';
+  }
   function setData(text){
+    text=String(text||'')
+      .replace(/\{\{user\}\}/gi, hlName('user'))
+      .replace(/\{\{char\}\}/gi, hlName('char'));
     RAW_LEN=String(text||'').length;
     OPTS=[]; hideChoices();
     LAST_OPTS=[];
